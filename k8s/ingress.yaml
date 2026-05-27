@@ -1,0 +1,50 @@
+# Requires nginx ingress controller:
+# kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: inference-logger
+  namespace: inference-logger
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # SSE streaming support
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: inference.local    # change to your domain / IP
+      http:
+        paths:
+          # Backend API
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          # Ingestion metrics (optional — remove to keep internal only)
+          - path: /metrics
+            pathType: Prefix
+            backend:
+              service:
+                name: ingestion
+                port:
+                  number: 8001
+          - path: /logs
+            pathType: Prefix
+            backend:
+              service:
+                name: ingestion
+                port:
+                  number: 8001
+          # Frontend catch-all
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
